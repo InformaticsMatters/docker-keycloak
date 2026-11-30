@@ -6,8 +6,9 @@
 # and then checks that: -
 #
 # - the keycloak version is the expected version
+# - the server answers the deployment probes on HTTP port 8080
+#   ('/auth' and '/auth/realms/master')
 # - the server becomes ready (on the management port)
-# - the 'master' realm is available under the '/auth' relative path
 # - the server log contains no ERROR lines
 #
 # Usage (from the project root): -
@@ -71,20 +72,28 @@ for _ in $(seq 1 30); do
     sleep 1
 done
 
+# Set only the variables that a deployment sets,
+# so that the test finds a missing image setting.
 echo "Starting keycloak..."
 docker run -d --name "${kc_container}" --network "${network}" \
-    -e KC_HOSTNAME=http://localhost:${http_port}/auth \
-    -e KC_HTTP_ENABLED=true \
+    -e KC_HOSTNAME=localhost \
     -e KC_DB_PASSWORD="${db_password}" \
     -e KEYCLOAK_ADMIN_PASSWORD="${admin_password}" \
     -p "${http_port}:8080" \
     -p "${management_port}:9000" \
     "${image}" >/dev/null
 
-echo "Waiting for keycloak to be ready..."
+# A deployment probe passes for an HTTP status from 200 to 399
+probe_passes() {
+    local code
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://localhost:${http_port}$1" || true)"
+    [[ "${code}" -ge 200 && "${code}" -lt 400 ]]
+}
+
+echo "Waiting for keycloak to answer the deployment probes..."
 ready="false"
-for _ in $(seq 1 120); do
-    if curl -skf "https://localhost:${management_port}/auth/health/ready" >/dev/null 2>&1; then
+for _ in $(seq 1 180); do
+    if probe_passes /auth && probe_passes /auth/realms/master; then
         ready="true"
         break
     fi
@@ -94,12 +103,12 @@ for _ in $(seq 1 120); do
     sleep 1
 done
 if [[ "${ready}" != "true" ]]; then
-    fail "Keycloak did not become ready"
+    fail "Keycloak did not answer the deployment probes on HTTP port 8080"
 fi
 
-echo "Checking the master realm..."
-if ! curl -sf "http://localhost:${http_port}/auth/realms/master" >/dev/null; then
-    fail "The master realm is not available at /auth/realms/master"
+echo "Checking the readiness endpoint on the management port..."
+if ! curl -skf "https://localhost:${management_port}/auth/health/ready" >/dev/null; then
+    fail "Keycloak is not ready at /auth/health/ready"
 fi
 
 echo "Checking the log for errors..."

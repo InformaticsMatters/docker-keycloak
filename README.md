@@ -35,8 +35,11 @@ After the upgrade, the old version cannot use the database.
 Before you upgrade, make a backup of the database.
 To go back to the old version, restore the old image and the database backup.
 
-From keycloak `26.0` the image ignores `KC_PROXY` and the
-`legacy-logout-redirect-uri` SPI option, because keycloak removed them.
+The image enables HTTP on port 8080 with `KC_HTTP_ENABLED=true`,
+because deployments use HTTP for their probes and their Service.
+Images for keycloak `26.0` enabled HTTP with `KC_PROXY=edge`,
+but later keycloak versions ignore `KC_PROXY`.
+
 `KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD` are deprecated
 (but still work) and keycloak uses them only for a new database.
 
