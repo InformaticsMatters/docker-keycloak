@@ -56,10 +56,10 @@ ENV KC_DB_USERNAME=keycloak
 ENV KC_HEALTH_ENABLED=true
 ENV KC_METRICS_ENABLED=true
 ENV KC_PROXY_HEADERS=xforwarded
-# The following has (allegedly) been removed
-# but we cannot run keycloak without connection refused issues
-# onm the probes without setting it
-ENV KC_PROXY=edge
+# Deployments use HTTP (port 8080) for their probes and their Service,
+# with TLS ending at the ingress. Keycloak 26.0 used 'KC_PROXY=edge'
+# to enable HTTP, but later versions ignore it, so we enable HTTP here.
+ENV KC_HTTP_ENABLED=true
 # If we set this we can debug hostname issues
 # Using the expected hostname at <HOSTNAME>/auth/realms/master/hostname-debug/
 #ENV KC_HOSTNAME_DEBUG=true
