@@ -1,5 +1,5 @@
 ARG KEYCLOAK_VERSION=26.8.2
-FROM quay.io/keycloak/keycloak:$KEYCLOAK_VERSION as builder
+FROM quay.io/keycloak/keycloak:$KEYCLOAK_VERSION AS builder
 
 # See https://www.keycloak.org/server/containers
 # For Dockerfile and build documentation
